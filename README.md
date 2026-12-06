@@ -58,6 +58,56 @@ The program shows a menu in the command line. Type the number of an option, then
 3. The program checks for a match and completes the deal if possible.
 4. View, search, or cancel requests when needed.
 
+## How to Build and Run
+
+The code is in the `src` folder. We used g++ with C++11 or newer, so you need a C++ compiler such as g++ installed. Run the commands below from the project folder.
+
+Build the main program:
+
+```
+g++ -std=c++11 -Wall -Wextra -pedantic src/main.cpp src/heap.cpp src/orders.cpp src/book.cpp src/engine.cpp src/display.cpp -o engine.exe
+```
+
+Build the test program:
+
+```
+g++ -std=c++11 -Wall -Wextra -pedantic src/tests.cpp src/heap.cpp src/orders.cpp src/book.cpp src/engine.cpp src/display.cpp -o tests.exe
+```
+
+To run the program:
+
+```
+engine.exe
+```
+
+To run the tests:
+
+```
+tests.exe
+```
+
+The tests print `ALL TESTS PASSED` at the end when everything works.
+
+### Source Files
+
+| File | What it does |
+|---|---|
+| `structs.h` | All the structs and function prototypes |
+| `heap.cpp` | Heap of price levels (max-heap for buyers, min-heap for sellers) |
+| `orders.cpp` | Order table, order queue, level table, and trade log |
+| `book.cpp` | Order books and price levels |
+| `engine.cpp` | Matching and cancel |
+| `display.cpp` | Printing and checks |
+| `main.cpp` | Menu and input |
+| `tests.cpp` | Test program |
+
+### How Prices and Input Work
+
+- A price like Rs. 50.25 is typed as `50.25` (up to 2 decimals). We save it as paisa, so it is stored as `5025`.
+- A symbol (company name) is 1 to 15 letters or digits. It is changed to uppercase.
+- A quantity is 1 to 1000000.
+- The maximum price is Rs. 1000000.
+
 ## Objectives
 
 - Match buyers and sellers automatically and correctly.
