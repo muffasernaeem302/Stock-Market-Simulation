@@ -53,10 +53,38 @@ Sara has a waiting request to sell 6 shares at Rs. 100 each. Ali then wants to b
 
 The program shows a menu in the command line. Type the number of an option, then enter the details it asks for. The result is shown on screen.
 
-1. Add a company.
-2. Enter a buy or sell request.
+The menu looks like this:
+
+```
+1. Add Stock Symbol
+2. Place Buy Order
+3. Place Sell Order
+4. Cancel Order
+5. Search Order
+6. Show Order Book
+7. Show Trade Log
+0. Exit
+```
+
+1. Add a company (stock symbol) first.
+2. Enter a buy or sell request. The program gives it an order ID.
 3. The program checks for a match and completes the deal if possible.
-4. View, search, or cancel requests when needed.
+4. View the order book, search, or cancel requests when needed.
+5. View the trade log to see all completed deals.
+
+## Data Structures Used
+
+We made all data structures ourselves using `struct`, pointers, and `new`/`delete`. We did not use `vector`, `map`, or any other ready-made container.
+
+| Data structure | Where we use it |
+|---|---|
+| Max-heap | Waiting buyer prices, highest price on top |
+| Min-heap | Waiting seller prices, lowest price on top |
+| Queue (linked list) | Requests at the same price, first come first served |
+| Hash table | Find a request by its ID, and find a price level by price |
+| Linked list | Order books of the companies, and the history of deals |
+
+Each company has its own order book. The heaps keep one entry for each price, and each price has its own queue of requests.
 
 ## How to Build and Run
 
@@ -119,7 +147,7 @@ The tests print `ALL TESTS PASSED` at the end when everything works.
 ## Scope and Limitations
 
 - Simulation only. No real stock exchange, no real money.
-- No user accounts.
+- No user accounts, so a buyer can trade with their own sell request.
 - Data is kept in memory only and is lost when the program is closed.
 
 ## Expected Outcome
