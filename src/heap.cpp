@@ -3,49 +3,33 @@
 // Made by: Amna Usman (FA25-BCS-138), Muhammad Rabee Umar (FA25-BCS-156),
 //          Muffaser Naeem (FA25-BCS-167)
 //
-// heap.cpp: the heap of price levels (max-heap for buyers, min-heap for sellers).
+// heap.cpp: the heap of waiting orders (max-heap for buyers, min-heap for sellers).
 
 #include "structs.h"
 
-// make an empty heap with room for 16 levels
+// make an empty heap
 void initHeap(Heap *h, bool isMax)
 {
-    h->items = new PriceLevel *[16];
     h->size = 0;
-    h->capacity = 16;
     h->isMaxHeap = isMax;
 }
 
-// free the array only, the levels are not deleted here
-void freeHeap(Heap *h)
+// is order a better than order b for this heap?
+// the price decides, and at the same price the earlier order (smaller id) is better
+bool isBetter(Heap *h, Order *a, Order *b)
 {
-    delete[] h->items;
-    h->items = NULL;
-    h->size = 0;
-    h->capacity = 0;
-}
-
-// is price a better than price b for this heap?
-bool isBetter(Heap *h, PriceLevel *a, PriceLevel *b)
-{
-    if (h->isMaxHeap)
+    if (a->price != b->price)
     {
-        return a->price > b->price;
+        if (h->isMaxHeap)
+        {
+            return a->price > b->price;
+        }
+        return a->price < b->price;
     }
-    return a->price < b->price;
+    return a->id < b->id;
 }
 
-// swap two levels and update both heap indexes
-void swapItems(Heap *h, int i, int j)
-{
-    PriceLevel *temp = h->items[i];
-    h->items[i] = h->items[j];
-    h->items[j] = temp;
-    h->items[i]->heapIndex = i;
-    h->items[j]->heapIndex = j;
-}
-
-// move the level at i up until its parent is better
+// move the order at i up until its parent is better
 void siftUp(Heap *h, int i)
 {
     int current = i;
@@ -56,12 +40,14 @@ void siftUp(Heap *h, int i)
         {
             break;
         }
-        swapItems(h, current, parent);
+        Order *temp = h->items[current];
+        h->items[current] = h->items[parent];
+        h->items[parent] = temp;
         current = parent;
     }
 }
 
-// move the level at i down until its children are not better
+// move the order at i down until its children are not better
 void siftDown(Heap *h, int i)
 {
     int current = i;
@@ -82,85 +68,38 @@ void siftDown(Heap *h, int i)
         {
             break;
         }
-        swapItems(h, current, best);
+        Order *temp = h->items[current];
+        h->items[current] = h->items[best];
+        h->items[best] = temp;
         current = best;
     }
 }
 
-// add a level at the end and move it up
-void heapPush(Heap *h, PriceLevel *level)
+// add an order at the end and move it up, false if the heap is full
+bool heapPush(Heap *h, Order *o)
 {
-    // the array is full, make it twice as big
-    if (h->size == h->capacity)
-    {
-        int newCapacity = h->capacity * 2;
-        PriceLevel **bigger = new PriceLevel *[newCapacity];
-        for (int i = 0; i < h->size; i++)
-        {
-            bigger[i] = h->items[i];
-        }
-        delete[] h->items;
-        h->items = bigger;
-        h->capacity = newCapacity;
-    }
-    h->items[h->size] = level;
-    level->heapIndex = h->size;
+    if (h->size == HEAP_SIZE) return false;
+    h->items[h->size] = o;
     h->size++;
     siftUp(h, h->size - 1);
-}
-
-// remove the level at position i (the level itself is not deleted)
-void heapRemoveAt(Heap *h, int i)
-{
-    PriceLevel *removed = h->items[i];
-    removed->heapIndex = -1;
-    h->size--;
-    // the last level takes the empty place
-    if (i < h->size)
-    {
-        PriceLevel *last = h->items[h->size];
-        h->items[i] = last;
-        last->heapIndex = i;
-        siftUp(h, i);
-        siftDown(h, last->heapIndex);
-    }
-}
-
-// the best level, or NULL if the heap is empty
-PriceLevel *heapTop(Heap *h)
-{
-    if (h->size == 0)
-    {
-        return NULL;
-    }
-    return h->items[0];
-}
-
-// check the heap rules, print a message if something is wrong
-bool checkHeap(Heap *h)
-{
-    for (int i = 0; i < h->size; i++)
-    {
-        if (h->items[i]->heapIndex != i)
-        {
-            cout << "Heap error: wrong heap index at position " << i << endl;
-            return false;
-        }
-        if (h->items[i]->head == NULL)
-        {
-            cout << "Heap error: empty price level at position " << i << endl;
-            return false;
-        }
-        // the parent must not be worse than the child
-        if (i > 0)
-        {
-            int parent = (i - 1) / 2;
-            if (isBetter(h, h->items[i], h->items[parent]))
-            {
-                cout << "Heap error: child is better than parent at position " << i << endl;
-                return false;
-            }
-        }
-    }
     return true;
+}
+
+// remove the top order (the order itself is not deleted)
+void heapPop(Heap *h)
+{
+    // the last order goes to the top and sinks down
+    h->size--;
+    if (h->size > 0)
+    {
+        h->items[0] = h->items[h->size];
+        siftDown(h, 0);
+    }
+}
+
+// the best order, or NULL if the heap is empty
+Order *heapTop(Heap *h)
+{
+    if (h->size == 0) return NULL;
+    return h->items[0];
 }

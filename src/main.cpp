@@ -8,223 +8,81 @@
 #include <cctype>
 #include "structs.h"
 
-// read one whole line into buf (buf must hold 100 characters)
-// returns false if the input has ended or the line is too long
-static bool readLine(const char *prompt, char *buf)
+// read one whole number, false if it is not a number or the input has ended
+static bool readNumber(const char *prompt, int *value)
 {
     cout << prompt;
-    cin.getline(buf, 100);
+    int number = 0;
+    cin >> number;
     if (!cin)
     {
-        // the line was too long, skip the rest of it
+        // if the input has not ended, throw away the bad line
         if (!cin.eof())
         {
             cin.clear();
             cin.ignore(10000, '\n');
-            cout << "Input is too long" << endl;
+            cout << "That is not a number" << endl;
         }
         return false;
     }
+    cin.ignore(10000, '\n');
+    *value = number;
     return true;
 }
 
-// read a stock symbol, remove spaces at both ends, make it uppercase
+// read a stock symbol and make it uppercase
 static bool readSymbol(char *symbol)
 {
-    char line[100];
-    if (!readLine("Stock symbol: ", line))
+    cout << "Stock symbol: ";
+    cin.getline(symbol, SYMBOL_SIZE);
+    if (!cin)
     {
+        // the symbol was too long, throw away the rest of the line
+        if (!cin.eof())
+        {
+            cin.clear();
+            cin.ignore(10000, '\n');
+            cout << "Symbol is too long (15 characters at most)" << endl;
+        }
         return false;
     }
 
-    // find the first and the last character that is not a space
-    int start = 0;
-    while (line[start] == ' ')
-    {
-        start++;
-    }
-    int end = strlen(line);
-    while (end > start && line[end - 1] == ' ')
-    {
-        end--;
-    }
-
-    int length = end - start;
-    if (length < 1 || length > 15)
-    {
-        cout << "Symbol must be 1 to 15 letters or digits" << endl;
-        return false;
-    }
-
-    // only letters and digits are allowed
+    int length = strlen(symbol);
     for (int i = 0; i < length; i++)
     {
-        if (!isalnum((unsigned char)line[start + i]))
-        {
-            cout << "Symbol must be 1 to 15 letters or digits" << endl;
-            return false;
-        }
+        symbol[i] = toupper((unsigned char)symbol[i]);
     }
-
-    // copy it in uppercase
-    for (int i = 0; i < length; i++)
-    {
-        symbol[i] = toupper((unsigned char)line[start + i]);
-    }
-    symbol[length] = '\0';
     return true;
 }
 
-// turn digits into a number, the number must not be bigger than maxValue
-static bool textToInt(const char *text, int maxValue, int *value)
-{
-    int length = strlen(text);
-    if (length == 0)
-    {
-        return false;
-    }
-    long long result = 0;
-    for (int i = 0; i < length; i++)
-    {
-        if (!isdigit((unsigned char)text[i]))
-        {
-            return false;
-        }
-        result = result * 10 + (text[i] - '0');
-        if (result > maxValue)
-        {
-            return false;
-        }
-    }
-    *value = (int)result;
-    return true;
-}
-
-// read a quantity, 1 to MAX_QTY, digits only
-static bool readQty(int *qty)
-{
-    char line[100];
-    if (!readLine("Quantity: ", line))
-    {
-        return false;
-    }
-    int value = 0;
-    if (!textToInt(line, MAX_QTY, &value))
-    {
-        cout << "Wrong quantity" << endl;
-        return false;
-    }
-    if (value < 1)
-    {
-        cout << "Wrong quantity" << endl;
-        return false;
-    }
-    *qty = value;
-    return true;
-}
-
-// read an order id, digits only, at most 9 digits
-static bool readId(int *id)
-{
-    char line[100];
-    if (!readLine("Order ID: ", line))
-    {
-        return false;
-    }
-    int value = 0;
-    if (strlen(line) > 9)
-    {
-        cout << "Wrong ID" << endl;
-        return false;
-    }
-    if (!textToInt(line, 999999999, &value))
-    {
-        cout << "Wrong ID" << endl;
-        return false;
-    }
-    *id = value;
-    return true;
-}
-
-// read a price like 50, 50.5 or 50.25 and save it in paisa
+// read the price in two parts: rupees and paisa
 static bool readPrice(long long *paisa)
 {
-    char line[100];
-    if (!readLine("Price (Rs.): ", line))
+    int rupees = 0;
+    int cents = 0;
+    if (!readNumber("Price, rupees (whole number): ", &rupees))
     {
         return false;
     }
-
-    int length = strlen(line);
-    long long rupees = 0;     // digits before the dot
-    long long cents = 0;      // digits after the dot
-    int digitCount = 0;       // all digits typed
-    int decimalCount = 0;     // digits after the dot
-    bool seenDot = false;
-
-    for (int i = 0; i < length; i++)
+    if (!readNumber("Price, paisa (0 to 99): ", &cents))
     {
-        char c = line[i];
-        if (c == '.')
-        {
-            if (seenDot)
-            {
-                cout << "Wrong price" << endl;
-                return false;
-            }
-            seenDot = true;
-        }
-        else if (isdigit((unsigned char)c))
-        {
-            int digit = c - '0';
-            digitCount++;
-            if (!seenDot)
-            {
-                rupees = rupees * 10 + digit;
-                // stop before the price gets too big
-                if (rupees > MAX_PRICE / 100)
-                {
-                    cout << "Wrong price" << endl;
-                    return false;
-                }
-            }
-            else
-            {
-                decimalCount++;
-                if (decimalCount > 2)
-                {
-                    cout << "Wrong price (at most 2 decimals)" << endl;
-                    return false;
-                }
-                if (decimalCount == 1)
-                {
-                    cents = digit * 10;
-                }
-                else
-                {
-                    cents = cents + digit;
-                }
-            }
-        }
-        else
-        {
-            cout << "Wrong price" << endl;
-            return false;
-        }
+        return false;
     }
-
-    if (digitCount == 0)
+    if (cents < 0)
     {
-        cout << "Wrong price" << endl;
+        cout << "Paisa must be from 0 to 99" << endl;
+        return false;
+    }
+    if (cents > 99)
+    {
+        cout << "Paisa must be from 0 to 99" << endl;
         return false;
     }
 
-    long long total = rupees * 100 + cents;
-    if (total <= 0 || total > MAX_PRICE)
-    {
-        cout << "Wrong price" << endl;
-        return false;
-    }
+    // Rs. 50 and 25 paisa is saved as 5025
+    long long total = rupees;
+    total = total * 100;
+    total = total + cents;
     *paisa = total;
     return true;
 }
@@ -236,10 +94,9 @@ static void showMenu()
     cout << "1. Add Stock Symbol" << endl;
     cout << "2. Place Buy Order" << endl;
     cout << "3. Place Sell Order" << endl;
-    cout << "4. Cancel Order" << endl;
-    cout << "5. Search Order" << endl;
-    cout << "6. Show Order Book" << endl;
-    cout << "7. Show Trade Log" << endl;
+    cout << "4. Search Order" << endl;
+    cout << "5. Show Order Book" << endl;
+    cout << "6. Show Trade Log" << endl;
     cout << "0. Exit" << endl;
 }
 
@@ -257,7 +114,7 @@ static void handleAddStock(Engine *e)
     }
     else
     {
-        cout << "Stock already exists" << endl;
+        cout << "Could not add the stock (empty or already exists)" << endl;
     }
 }
 
@@ -275,72 +132,30 @@ static void handlePlaceOrder(Engine *e, int side)
     {
         return;
     }
-    if (!readQty(&qty))
+    if (!readNumber("Quantity: ", &qty))
     {
         return;
     }
 
     int newId = 0;
-    int code = placeOrder(e, symbol, side, price, qty, &newId);
-    if (code == PLACE_OK)
+    if (placeOrder(e, symbol, side, price, qty, &newId))
     {
         cout << "Order placed. ID: " << newId << endl;
-        Order *placed = findOrder(&e->orders, newId);
-        showOrder(placed);
-    }
-    else if (code == BAD_SYMBOL)
-    {
-        cout << "Stock symbol not found" << endl;
-    }
-    else if (code == BAD_PRICE)
-    {
-        cout << "Wrong price" << endl;
-    }
-    else
-    {
-        cout << "Wrong quantity" << endl;
     }
 }
 
-// option 4: cancel an order
-static void handleCancel(Engine *e)
-{
-    int id = 0;
-    if (!readId(&id))
-    {
-        return;
-    }
-    int code = cancelOrder(e, id);
-    if (code == CANCEL_OK)
-    {
-        cout << "Order cancelled" << endl;
-    }
-    else if (code == NOT_FOUND)
-    {
-        cout << "Order not found" << endl;
-    }
-    else if (code == ALREADY_FILLED)
-    {
-        cout << "Order is already filled" << endl;
-    }
-    else
-    {
-        cout << "Order is already cancelled" << endl;
-    }
-}
-
-// option 5: search an order by id
+// option 4: search an order by id
 static void handleSearch(Engine *e)
 {
     int id = 0;
-    if (!readId(&id))
+    if (!readNumber("Order ID: ", &id))
     {
         return;
     }
-    Order *found = findOrder(&e->orders, id);
+    Order *found = findOrder(e, id);
     if (found == NULL)
     {
-        cout << "Order not found" << endl;
+        cout << "Order not found (or it is already filled)" << endl;
     }
     else
     {
@@ -348,7 +163,7 @@ static void handleSearch(Engine *e)
     }
 }
 
-// option 6: show the order book of one stock
+// option 5: show the order book of one stock
 static void handleShowBook(Engine *e)
 {
     char symbol[SYMBOL_SIZE];
@@ -374,51 +189,47 @@ int main()
     Engine engine;
     initEngine(&engine);
 
-    char choice[100];
     bool running = true;
     while (running)
     {
         showMenu();
-        if (!readLine("Choose: ", choice))
+        int choice = 0;
+        if (!readNumber("Choose: ", &choice))
         {
             // real end of input, stop the program
             if (cin.eof())
             {
                 break;
             }
-            // the line was too long, show the menu again
+            // not a number, show the menu again
             continue;
         }
 
-        if (strcmp(choice, "1") == 0)
+        if (choice == 1)
         {
             handleAddStock(&engine);
         }
-        else if (strcmp(choice, "2") == 0)
+        else if (choice == 2)
         {
             handlePlaceOrder(&engine, BUY);
         }
-        else if (strcmp(choice, "3") == 0)
+        else if (choice == 3)
         {
             handlePlaceOrder(&engine, SELL);
         }
-        else if (strcmp(choice, "4") == 0)
-        {
-            handleCancel(&engine);
-        }
-        else if (strcmp(choice, "5") == 0)
+        else if (choice == 4)
         {
             handleSearch(&engine);
         }
-        else if (strcmp(choice, "6") == 0)
+        else if (choice == 5)
         {
             handleShowBook(&engine);
         }
-        else if (strcmp(choice, "7") == 0)
+        else if (choice == 6)
         {
             showTrades(&engine.log);
         }
-        else if (strcmp(choice, "0") == 0)
+        else if (choice == 0)
         {
             running = false;
         }

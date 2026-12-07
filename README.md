@@ -11,7 +11,7 @@ Matching buyers and sellers by hand is slow and error-prone once requests pile u
 - Finding the buyer with the highest price and the seller with the lowest price.
 - Treating people with the same price fairly.
 - Completing only part of a request when needed.
-- Finding or cancelling a request quickly.
+- Finding a waiting request by its ID.
 - Keeping different companies' requests separate.
 - Keeping a correct record of all deals.
 
@@ -44,8 +44,7 @@ Sara has a waiting request to sell 6 shares at Rs. 100 each. Ali then wants to b
 | Sell request | Enter company, number of shares, and the lowest price you will accept |
 | Automatic matching | Buyers and sellers are matched by the program |
 | Partial completion | Unmatched shares of a request keep waiting |
-| Cancel a request | Remove a request or its remaining part |
-| Search a request | Check the details and status of a request |
+| Search a request | Check the details of a waiting request by its ID |
 | View waiting requests | See waiting buyers and sellers ordered by price |
 | View deal history | See all completed deals in order |
 
@@ -59,17 +58,16 @@ The menu looks like this:
 1. Add Stock Symbol
 2. Place Buy Order
 3. Place Sell Order
-4. Cancel Order
-5. Search Order
-6. Show Order Book
-7. Show Trade Log
+4. Search Order
+5. Show Order Book
+6. Show Trade Log
 0. Exit
 ```
 
 1. Add a company (stock symbol) first.
 2. Enter a buy or sell request. The program gives it an order ID.
 3. The program checks for a match and completes the deal if possible.
-4. View the order book, search, or cancel requests when needed.
+4. View the order book or search a request when needed. A request that is already filled is not found.
 5. View the trade log to see all completed deals.
 
 ## Data Structures Used
@@ -78,13 +76,11 @@ We made all data structures ourselves using `struct`, pointers, and `new`/`delet
 
 | Data structure | Where we use it |
 |---|---|
-| Max-heap | Waiting buyer prices, highest price on top |
-| Min-heap | Waiting seller prices, lowest price on top |
-| Queue (linked list) | Requests at the same price, first come first served |
-| Hash table | Find a request by its ID, and find a price level by price |
+| Max-heap | Waiting buy requests, highest price on top |
+| Min-heap | Waiting sell requests, lowest price on top |
 | Linked list | Order books of the companies, and the history of deals |
 
-Each company has its own order book. The heaps keep one entry for each price, and each price has its own queue of requests.
+Each company has its own order book. The heaps keep the waiting requests themselves. They compare the price first, and when the price is the same they compare the ID, so the request that came first goes first. To search a request by its ID, we simply loop over the waiting requests.
 
 ## How to Build and Run
 
@@ -114,33 +110,32 @@ To run the tests:
 tests.exe
 ```
 
-The tests print `ALL TESTS PASSED` at the end when everything works.
+The tests cover the matching rules (same price, lower buyer, partial deal, first come first served, highest buyer, lowest seller, deal price), search, two companies, and wrong input. Each check prints `PASS` or `FAIL`, and `ALL TESTS PASSED` is printed at the end when everything works.
 
 ### Source Files
 
 | File | What it does |
 |---|---|
 | `structs.h` | All the structs and function prototypes |
-| `heap.cpp` | Heap of price levels (max-heap for buyers, min-heap for sellers) |
-| `orders.cpp` | Order table, order queue, level table, and trade log |
-| `book.cpp` | Order books and price levels |
-| `engine.cpp` | Matching and cancel |
-| `display.cpp` | Printing and checks |
+| `heap.cpp` | Heap of waiting requests (max-heap for buyers, min-heap for sellers) |
+| `orders.cpp` | Search by ID and trade log |
+| `book.cpp` | Order books of the companies |
+| `engine.cpp` | Matching |
+| `display.cpp` | Printing |
 | `main.cpp` | Menu and input |
 | `tests.cpp` | Test program |
 
 ### How Prices and Input Work
 
-- A price like Rs. 50.25 is typed as `50.25` (up to 2 decimals). We save it as paisa, so it is stored as `5025`.
-- A symbol (company name) is 1 to 15 letters or digits. It is changed to uppercase.
-- A quantity is 1 to 1000000.
-- The maximum price is Rs. 1000000.
+- A price is typed in two parts. First the rupees (a whole number), then the paisa (0 to 99). For Rs. 50.25 we type `50` and then `25`. We save it as paisa, so it is stored as `5025`.
+- A symbol (company name) can be up to 15 characters. It is changed to uppercase.
+- The price and the quantity must be more than zero.
 
 ## Objectives
 
 - Match buyers and sellers automatically and correctly.
 - Give everyone a fair turn by price and time.
-- Let users search and cancel their requests.
+- Let users search their waiting requests.
 - Keep a record of all completed deals.
 - Be easy to use.
 
@@ -148,8 +143,10 @@ The tests print `ALL TESTS PASSED` at the end when everything works.
 
 - Simulation only. No real stock exchange, no real money.
 - No user accounts, so a buyer can trade with their own sell request.
+- A request cannot be cancelled once it is placed.
+- Each company can hold at most 1000 waiting requests on each side. If a side is full, the rest of a new request is dropped.
 - Data is kept in memory only and is lost when the program is closed.
 
 ## Expected Outcome
 
-A working CLI program that matches buyers and sellers fairly, handles partial and cancelled requests, and shows the record of deals. It also helps in understanding how buying and selling works in a stock exchange.
+A working CLI program that matches buyers and sellers fairly, handles partly completed requests, and shows the record of deals. It also helps in understanding how buying and selling works in a stock exchange.
