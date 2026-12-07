@@ -3,33 +3,91 @@
 // Made by: Amna Usman (FA25-BCS-138), Muhammad Rabee Umar (FA25-BCS-156),
 //          Muffaser Naeem (FA25-BCS-167)
 //
-// orders.cpp: search by order id and the trade log.
+// orders.cpp: order id table (hash table), search by order id and the trade log.
 
 #include "structs.h"
 
-// ---------- search by id ----------
+// ---------- order id table ----------
 
-// look for the id in every order of one heap
-static Order *searchHeap(Heap *h, int id)
+// find the bucket number of an id
+static int bucketOf(int id)
 {
-    for (int i = 0; i < h->size; i++)
-    {
-        if (h->items[i]->id == id) return h->items[i];
-    }
-    return NULL;
+    int bucket = id % HASH_SIZE;
+    return bucket;
 }
+
+// make every bucket empty
+void initTable(Engine *e)
+{
+    for (int i = 0; i < HASH_SIZE; i++)
+    {
+        e->table[i] = NULL;
+    }
+}
+
+// add a waiting order to the table
+void tableAdd(Engine *e, Order *o)
+{
+    int bucket = bucketOf(o->id);
+    HashNode *newNode = new HashNode;
+    newNode->order = o;
+    newNode->next = e->table[bucket];
+    e->table[bucket] = newNode;
+}
+
+// take an order out of the table (the order itself is not deleted here)
+void tableRemove(Engine *e, int id)
+{
+    int bucket = bucketOf(id);
+    HashNode *current = e->table[bucket];
+    HashNode *previous = NULL;
+    while (current != NULL)
+    {
+        if (current->order->id == id)
+        {
+            if (previous == NULL)
+            {
+                e->table[bucket] = current->next;
+            }
+            else
+            {
+                previous->next = current->next;
+            }
+            delete current;
+            return;
+        }
+        previous = current;
+        current = current->next;
+    }
+}
+
+// delete every node of the table
+void freeTable(Engine *e)
+{
+    for (int i = 0; i < HASH_SIZE; i++)
+    {
+        HashNode *current = e->table[i];
+        while (current != NULL)
+        {
+            HashNode *nextNode = current->next;
+            delete current;
+            current = nextNode;
+        }
+        e->table[i] = NULL;
+    }
+}
+
+// ---------- search by id ----------
 
 // find a waiting order by its id, NULL if it is not there
 Order *findOrder(Engine *e, int id)
 {
-    OrderBook *book = e->books;
-    while (book != NULL)
+    int bucket = bucketOf(id);
+    HashNode *current = e->table[bucket];
+    while (current != NULL)
     {
-        Order *found = searchHeap(&book->bids, id);
-        if (found != NULL) return found;
-        found = searchHeap(&book->asks, id);
-        if (found != NULL) return found;
-        book = book->next;
+        if (current->order->id == id) return current->order;
+        current = current->next;
     }
     return NULL;
 }

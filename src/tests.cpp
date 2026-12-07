@@ -210,6 +210,39 @@ void testSearch()
     freeEngine(&e);
 }
 
+// ids that share a bucket in the id table (id 1 and id 102 both use bucket 1)
+void testCollision()
+{
+    Engine e;
+    initEngine(&e);
+    addBook(&e, "ABC");
+
+    // ids 1 to 101 are at price 10000, ids 102 to 106 are cheaper
+    for (int i = 0; i < HASH_SIZE; i++)
+    {
+        place(&e, "ABC", SELL, 10000, 1);
+    }
+    for (int i = 0; i < 5; i++)
+    {
+        place(&e, "ABC", SELL, 9000, 1);
+    }
+
+    bool allFound = true;
+    for (int id = 1; id <= HASH_SIZE + 5; id++)
+    {
+        if (findOrder(&e, id) == NULL) allFound = false;
+    }
+    check(allFound, "collision: every waiting id is found");
+
+    // the buyer takes id 102, which is first in its bucket
+    place(&e, "ABC", BUY, 20000, 1);
+    check(findOrder(&e, 102) == NULL, "collision: filled id 102 is gone");
+    check(findOrder(&e, 1) != NULL, "collision: id 1 in the same bucket is still found");
+    check(findOrder(&e, 103) != NULL, "collision: id 103 is still found");
+
+    freeEngine(&e);
+}
+
 // buy in one company, sell in another: no trade
 void testTwoCompanies()
 {
@@ -289,6 +322,7 @@ int main()
     testLowestSeller();
     testTradePrice();
     testSearch();
+    testCollision();
     testTwoCompanies();
     testBadInput();
     testFullBook();

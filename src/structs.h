@@ -23,6 +23,7 @@ const int SELL = 1;
 // limits and sizes
 const int SYMBOL_SIZE = 16;                // 15 letters + the end character
 const int HEAP_SIZE = 1000;                // waiting orders on one side of one stock
+const int HASH_SIZE = 101;                 // number of buckets in the order id table
 
 // ---------- structs ----------
 
@@ -74,10 +75,18 @@ struct TradeLog
     int count;
 };
 
+// one node of the order id table (it only points to the order, the heap owns it)
+struct HashNode
+{
+    Order *order;
+    HashNode *next;
+};
+
 // the whole engine
 struct Engine
 {
     OrderBook *books;
+    HashNode *table[HASH_SIZE];
     TradeLog log;
     int nextOrderId;
     int nextTradeId;
@@ -93,6 +102,10 @@ void heapPop(Heap *h);                               // removes the top order (n
 Order *heapTop(Heap *h);                             // NULL if empty
 
 // ---------- orders.cpp ----------
+void initTable(Engine *e);
+void tableAdd(Engine *e, Order *o);                  // call after the order is waiting in a heap
+void tableRemove(Engine *e, int id);                 // call before the order is deleted
+void freeTable(Engine *e);                           // frees the nodes only, not the orders
 Order *findOrder(Engine *e, int id);                 // NULL if not found or already filled
 
 void initLog(TradeLog *log);

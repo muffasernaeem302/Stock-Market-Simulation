@@ -45,6 +45,7 @@ static void matchOrder(Engine *e, OrderBook *book, Order *order)
         if (resting->remaining == 0)
         {
             heapPop(opposite);
+            tableRemove(e, resting->id);
             delete resting;
         }
     }
@@ -54,6 +55,7 @@ static void matchOrder(Engine *e, OrderBook *book, Order *order)
 void initEngine(Engine *e)
 {
     e->books = NULL;
+    initTable(e);
     initLog(&e->log);
     e->nextOrderId = 1;
     e->nextTradeId = 1;
@@ -63,6 +65,7 @@ void initEngine(Engine *e)
 void freeEngine(Engine *e)
 {
     freeBooks(e);
+    freeTable(e);
     freeLog(&e->log);
 }
 
@@ -112,6 +115,10 @@ bool placeOrder(Engine *e, const char *symbol, int side, long long price, int qt
     {
         cout << "Book is full, the rest of the order is dropped" << endl;
         delete order;
+        return true;
     }
+
+    // the order is waiting now, so it goes in the id table too
+    tableAdd(e, order);
     return true;
 }

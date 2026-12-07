@@ -79,8 +79,11 @@ We made all data structures ourselves using `struct`, pointers, and `new`/`delet
 | Max-heap | Waiting buy requests, highest price on top |
 | Min-heap | Waiting sell requests, lowest price on top |
 | Linked list | Order books of the companies, and the history of deals |
+| Hash table | Finding a waiting request quickly by its ID |
 
-Each company has its own order book. The heaps keep the waiting requests themselves. They compare the price first, and when the price is the same they compare the ID, so the request that came first goes first. To search a request by its ID, we simply loop over the waiting requests.
+Each company has its own order book. The heaps keep the waiting requests themselves. They compare the price first, and when the price is the same they compare the ID, so the request that came first goes first.
+
+To search a request by its ID, we use a hash table. It has 101 buckets, and each bucket is a linked list. A request goes to bucket `ID % 101`. The table only points to the requests, and the heaps own them. A request is added to the table when it starts waiting in a heap, and it is taken out of the table before it is deleted, so a filled request is not found. On average a search goes straight to the request and does not check all of them.
 
 ## How to Build and Run
 
@@ -110,7 +113,7 @@ To run the tests:
 tests.exe
 ```
 
-The tests cover the matching rules (same price, lower buyer, partial deal, first come first served, highest buyer, lowest seller, deal price), search, two companies, and wrong input. Each check prints `PASS` or `FAIL`, and `ALL TESTS PASSED` is printed at the end when everything works.
+The tests cover the matching rules (same price, lower buyer, partial deal, first come first served, highest buyer, lowest seller, deal price), search, IDs that share a hash table bucket, two companies, and wrong input. Each check prints `PASS` or `FAIL`, and `ALL TESTS PASSED` is printed at the end when everything works.
 
 ### Source Files
 
@@ -118,7 +121,7 @@ The tests cover the matching rules (same price, lower buyer, partial deal, first
 |---|---|
 | `structs.h` | All the structs and function prototypes |
 | `heap.cpp` | Heap of waiting requests (max-heap for buyers, min-heap for sellers) |
-| `orders.cpp` | Search by ID and trade log |
+| `orders.cpp` | Order ID hash table, search by ID and trade log |
 | `book.cpp` | Order books of the companies |
 | `engine.cpp` | Matching |
 | `display.cpp` | Printing |
