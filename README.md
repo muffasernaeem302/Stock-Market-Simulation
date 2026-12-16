@@ -4,6 +4,14 @@ A simple command-line (CLI) simulation of a stock exchange. It takes buy and sel
 
 > This is a learning project. It is not connected to a real stock exchange and uses no real money.
 
+Made at COMSATS University Islamabad, Lahore Campus, and submitted to Humera Faisal.
+
+| Student | Registration No. |
+|---|---|
+| Amna Usman | FA25-BCS-138 |
+| Muhammad Rabee Umar | FA25-BCS-156 |
+| Muffaser Naeem | FA25-BCS-167 |
+
 ## Problem
 
 Matching buyers and sellers by hand is slow and error-prone once requests pile up. The engine solves these problems:
@@ -70,6 +78,39 @@ The menu looks like this:
 4. View the order book or search a request when needed. A request that is already filled is not found.
 5. View the trade log to see all completed deals.
 
+Here is a short example. We add the company `ABC`, place a sell request for 5 shares at Rs. 10.00, and then place a buy request for 8 shares at Rs. 12.00:
+
+```
+Enter Choice: 1
+Stock Symbol: abc
+Stock symbol added. Total: 1
+
+Enter Choice: 3
+Stock Symbol: abc
+Enter Price Rupees (50 for Rs.50.25): 10
+Enter Price Paisa 0 to 99 (25 for Rs.50.25): 0
+Enter Quantity: 5
+Order Submitted
+Order ID: 1
+
+Enter Choice: 2
+Stock Symbol: abc
+Enter Price Rupees (50 for Rs.50.25): 12
+Enter Price Paisa 0 to 99 (25 for Rs.50.25): 0
+Enter Quantity: 8
+TRADE EXECUTED
+Buy/Sell Order ID: 2
+Matched Order ID: 1
+Execution Price: 10.00
+Quantity: 5
+Order Submitted
+Order ID: 2
+```
+
+The deal is made at Rs. 10.00, the price of the waiting sell request. The buy request keeps 3 shares waiting. Searching order ID 2 shows `Remaining: 3 / 8`, and searching order ID 1 says `Order not found` because it is completely filled.
+
+Show Order Book prints every company. For each company it shows the sell requests with the lowest price first, and then the buy requests with the highest price first.
+
 ## Data Structures Used
 
 We made all data structures ourselves using `struct`, pointers, and `new`/`delete`. We did not use `vector`, `map`, or any other ready-made container.
@@ -81,24 +122,18 @@ We made all data structures ourselves using `struct`, pointers, and `new`/`delet
 | Linked list | Order books of the companies, and the history of deals |
 | Hash table | Finding a waiting request quickly by its ID |
 
-Each company has its own order book. The heaps keep the waiting requests themselves. They compare the price first, and when the price is the same they compare the ID, so the request that came first goes first.
+Each company has its own order book. The order books are nodes of a linked list, and every deal is a node of a second linked list that grows at the end, so the history stays in order. The heaps keep the waiting requests themselves. They compare the price first, and when the price is the same they compare the ID, so the request that came first goes first.
 
 To search a request by its ID, we use a hash table. It has 101 buckets, and each bucket is a linked list. A request goes to bucket `ID % 101`. The table only points to the requests, and the heaps own them. A request is added to the table when it starts waiting in a heap, and it is taken out of the table before it is deleted, so a filled request is not found. On average a search goes straight to the request and does not check all of them.
 
 ## How to Build and Run
 
-The code is in the `src` folder. We used g++ with C++11 or newer, so you need a C++ compiler such as g++ installed. Run the commands below from the project folder.
+The code is in the `src` folder. The files of each member are in their own folder (`Amna`, `Muffaser`, `Rabee`), and the shared files are directly in `src`. We used g++ with C++11 or newer, so you need a C++ compiler such as g++ installed. Run the commands below from the project folder.
 
 Build the main program:
 
 ```
-g++ -std=c++11 -Wall -Wextra -pedantic src/main.cpp src/heap.cpp src/orders.cpp src/book.cpp src/engine.cpp src/display.cpp -o engine.exe
-```
-
-Build the test program:
-
-```
-g++ -std=c++11 -Wall -Wextra -pedantic src/tests.cpp src/heap.cpp src/orders.cpp src/book.cpp src/engine.cpp src/display.cpp -o tests.exe
+g++ -std=c++11 -Wall -Wextra -pedantic src/Amna/main.cpp src/Muffaser/heap.cpp src/Rabee/hashtable.cpp src/Rabee/match.cpp src/Rabee/search.cpp src/Rabee/input.cpp src/Amna/book.cpp src/engine.cpp src/display.cpp -o engine.exe
 ```
 
 To run the program:
@@ -107,32 +142,47 @@ To run the program:
 engine.exe
 ```
 
-To run the tests:
-
-```
-tests.exe
-```
-
-The tests cover the matching rules (same price, lower buyer, partial deal, first come first served, highest buyer, lowest seller, deal price), search, IDs that share a hash table bucket, two companies, and wrong input. Each check prints `PASS` or `FAIL`, and `ALL TESTS PASSED` is printed at the end when everything works.
-
 ### Source Files
 
 | File | What it does |
 |---|---|
-| `structs.h` | All the structs and function prototypes |
-| `heap.cpp` | Heap of waiting requests (max-heap for buyers, min-heap for sellers) |
-| `orders.cpp` | Order ID hash table, search by ID and trade log |
-| `book.cpp` | Order books of the companies |
-| `engine.cpp` | Matching |
-| `display.cpp` | Printing |
-| `main.cpp` | Menu and input |
-| `tests.cpp` | Test program |
+| `structs.h` | All the structs and function prototypes (shared) |
+| `engine.cpp` | Placing requests (shared) |
+| `display.cpp` | Printing prices and order books (shared) |
+| `Muffaser/heap.cpp` | Heap of waiting requests (max-heap for buyers, min-heap for sellers) |
+| `Rabee/hashtable.cpp` | Order ID hash table (add, remove, find, free) |
+| `Rabee/match.cpp` | Starting the engine, matching, freeing everything |
+| `Rabee/search.cpp` | Searching a request by ID and showing it |
+| `Rabee/input.cpp` | Reading lines, numbers and prices from the user |
+| `Amna/book.cpp` | Linked list of order books and linked list of deals (add, show, free) |
+| `Amna/main.cpp` | Menu and input |
 
 ### How Prices and Input Work
 
-- A price is typed in two parts. First the rupees (a whole number), then the paisa (0 to 99). For Rs. 50.25 we type `50` and then `25`. We save it as paisa, so it is stored as `5025`.
+- A price is typed in two parts. First the rupees, then the paisa (0 to 99). For Rs. 50.25 we type `50` and then `25`. We save it as paisa, so it is stored as `5025`.
 - A symbol (company name) can be up to 15 characters. It is changed to uppercase.
-- The price and the quantity must be more than zero.
+- Numbers must be digits only, up to 7 digits. The price and the quantity must be more than zero. Letters or a wrong number are rejected.
+
+## Division of Work
+
+| Member | Data structure | Work |
+|---|---|---|
+| Muffaser Naeem | Max-heap and min-heap | Request and heap structs, heap functions (add, remove top, see top, move up and down), comparing requests by price then ID, placing a request, showing waiting buyers and sellers by price |
+| Muhammad Rabee Umar | Hash table | Hash table and engine structs, table functions (add, remove, find, free), matching with partial deals and removing completed requests, search by ID, reading numbers and prices from the user |
+| Amna Usman | Linked list | Order book and deal structs, order book list (add, find, free), deal history list (add, show, free), menu, reading the company name, main program loop |
+
+## Testing
+
+We tested the program by running it by hand with these cases:
+
+- Buyer and seller with the same price (a deal happens).
+- Buyer price lower than seller price (no deal).
+- Request that is only partly completed.
+- Many requests at the same price (the first one is served first).
+- Search an ID that does not exist or is already filled.
+- Fill a heap completely and add one more request (the extra one is dropped with a message).
+- Buy in one company, sell in another (no deal).
+- Wrong input: zero quantity, negative price, letters instead of numbers.
 
 ## Objectives
 
@@ -147,6 +197,7 @@ The tests cover the matching rules (same price, lower buyer, partial deal, first
 - Simulation only. No real stock exchange, no real money.
 - No user accounts, so a buyer can trade with their own sell request.
 - A request cannot be cancelled once it is placed.
+- There is no limit on the number of companies, but each symbol can be at most 15 characters.
 - Each company can hold at most 1000 waiting requests on each side. If a side is full, the rest of a new request is dropped.
 - Data is kept in memory only and is lost when the program is closed.
 
