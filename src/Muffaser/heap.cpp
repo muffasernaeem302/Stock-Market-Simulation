@@ -2,7 +2,6 @@
 
 #include "../structs.h"
 
-
 //  INITIALIZE HEAP
 
 void initHeap(Heap* h, bool maxHeap)

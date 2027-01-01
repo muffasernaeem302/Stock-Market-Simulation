@@ -1,0 +1,9 @@
+*.exe
+*.obj
+*.o
+*.class
+__pycache__/
+node_modules/
+.vs/
+.vscode/
+.env
